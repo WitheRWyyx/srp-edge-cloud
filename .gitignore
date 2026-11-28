@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# 运行输出 / 数据
+*.npy
+*.jpg
+*.jpeg
+*.png
+dual_output/
+srp_output/
+thermal_out/
+
+# 模型（二进制大文件，板载已有，不上传）
+*.om
+*.onnx
+*.pt
+*.pth
+
+# 系统
+.DS_Store
