@@ -115,7 +115,7 @@ class CrowdDetector:
         self.cooldown_ms = cooldown_ms
         self.dist_multiplier = dist_multiplier
         self.crowd_start_ms = None
-        self.last_report_ms = 0
+        self.last_report_ms = -cooldown_ms  # 初始允许立即报（冷却从首次报出才开始）
 
     def _cluster_size(self, boxes, radius):
         n = len(boxes)
@@ -176,7 +176,7 @@ class FireDetector:
         self.confirm_frames = confirm_frames
         self.cooldown = cooldown
         self.confirm_count = 0
-        self.last_report = 0.0
+        self.last_report = -cooldown  # 初始允许立即报（冷却从首次报出才开始）
 
     def detect(self, fire_alerts, now):
         """fire_alerts: 融合输出的火源列表（含 max_temp）"""
