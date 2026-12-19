@@ -39,8 +39,10 @@
 | `mi1602_reader.py` | MI1602 热成像 USB 读取器（自实现官方 RREG/WREG 寄存器协议 + GFRA 帧解析） |
 | `dual_capture.py` | 双路同步采集（保存成对 ir/vis 帧 + 温度 .npy） |
 | `yolo_detector.py` | YOLOv5s 检测器封装（ais_bench InferSession + NMS 后处理） |
-| `fusion.py` | 双模态**结果级融合**（空间对齐 + 目标测温 + 热点关联 + 夜间互补 + 火灾预警） |
-| `srp_main.py` | 端侧主程序（双路采集 + 检测 + 融合 + 事件判定 + 本地日志 + 云端回传） |
+| `fusion.py` | 双模态**结果级融合**（三准则匹配 IoU/中心距/热轮廓包含 + 增益式置信度合成 + 三色可视化） |
+| `events.py` | 事件检测模块（目标跟踪 + 倒地几何/时序 + 聚集自适应/持续/冷却 + 火灾分级/冷却） |
+| `metrics.py` | 运行时量化统计（匹配率、检出数、事件分布） |
+| `srp_main.py` | 端侧主程序（双路采集 + 检测 + 融合 + 事件判定 + 量化统计 + 本地日志 + 云端回传） |
 | `cloud_uploader.py` | 端侧事件异步回传模块（断网缓存、网络恢复自动补传） |
 | `cloud_server.py` | 简易云端服务（事件接收 + HTML 日志页，零依赖） |
 | `det_utils.py` | YOLO 前后处理工具（letterbox/scale_coords/nms，来自昇腾样例） |
