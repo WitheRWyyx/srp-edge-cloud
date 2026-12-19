@@ -25,8 +25,9 @@ import cv2
 
 # 人体/发热目标的温度区间（℃）
 BODY_TEMP = (30.0, 42.0)
-# 明显热源（热点）阈值：需能捕获人体(36℃)与火源(60℃+)，故取人体下限 30℃
-HOTSPOT_TEMP = 30.0
+# 明显热源（热点）阈值：需高于背景(约25℃)又能捕获人体(36℃)与火源(60℃+)；
+# 取 33℃ 过滤 25℃ 背景及 30~32℃ 微热噪声，避免产生海量假热点
+HOTSPOT_TEMP = 33.0
 # 火灾隐患阈值
 FIRE_TEMP = 60.0
 # 增益式融合系数
@@ -143,8 +144,14 @@ def region_temp(thermal, ir_x, ir_y, r=3):
     }
 
 
-def find_hotspots(thermal, threshold=HOTSPOT_TEMP, min_area=3):
-    """检测红外高温区域（热点），返回热点列表（含热轮廓框）"""
+def find_hotspots(thermal, threshold=None, min_area=8):
+    """检测红外高温区域（热点），返回热点列表（含热轮廓框）。
+
+    threshold 为 None 时自适应：取画面温度中位数 + 5℃（人体比背景约热 10℃，
+    加 5℃ 余量既能捕获人体/火源，又能滤除背景波动噪声）。
+    """
+    if threshold is None:
+        threshold = float(np.median(thermal)) + 5.0
     mask = (thermal > threshold).astype(np.uint8)
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     spots = []
@@ -210,8 +217,8 @@ def fuse(vis_dets, thermal, vis_shape):
         }
         targets.append(t)
 
-    # 2) 红外热点（热轮廓框）
-    spots = find_hotspots(thermal, threshold=HOTSPOT_TEMP)
+    # 2) 红外热点（热轮廓框，自适应阈值）
+    spots = find_hotspots(thermal)
 
     # 3) 三准则匹配 + 增益合成
     matched_pairs = []
