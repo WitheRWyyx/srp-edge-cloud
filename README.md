@@ -19,10 +19,10 @@
 | 设备 | 型号 | 接口 | 分辨率/参数 | Linux 节点 |
 |------|------|------|-------------|-----------|
 | 可见光摄像头 | 海康 DS-E15a | USB UVC | 最高 2560×1440 | /dev/video0 |
-| 热成像模组 | 迈瑞迪 MI1602 (MI48 Panther) | USB 串口(CDC ACM) | 160×120, 温度 dK | /dev/ttyACM1 |
+| 热成像模组 | 迈瑞迪 MI1602 (MI48 Panther) | USB 串口(CDC ACM) | 160×120, 温度 dK | 自动发现(VID=0x0416) |
 | 开发板 | Atlas 200I DK A2 | — | 昇腾 310B4, 8 TOPS | — |
 
-> MI1602 的 USB VID=0x0416。可见光 DS-E15a 是复合设备，同时暴露 UVC 视频（/dev/video0）与一个串口（/dev/ttyACM0），热成像在 /dev/ttyACM1。
+> MI1602 的 USB VID=0x0416。可见光 DS-E15a 是复合设备（UVC /dev/video0 + 一个串口）。**热成像端口务必用 VID 自动发现**（`mi1602_reader.discover_mi1602()`），不要写死 `/dev/ttyACM*`——重启后 USB 枚举顺序会反转（实测重启后热成像从 ttyACM1 变到 ttyACM0）。
 
 ## 三、软件环境
 
@@ -115,7 +115,7 @@ MI1602 输出已补偿温度（deciKelvin），`T(℃) = 值/10 - 273.15`。`mi1
 
 | 现象 | 处理 |
 |------|------|
-| 热成像 0.0fps / 收不到帧 | ① 先确认设备是否出流：`python3 mi1602_probe.py`（3 秒应收到 >30 万字节）② 确认端口是 /dev/ttyACM1（`ls -la /dev/ttyACM*`）③ 确认没有别的程序占用：`fuser -v /dev/ttyACM1` ④ 若 probe 也收不到，重新插拔热成像 USB 或换供电口 ⑤ 新版 `mi1602_reader.start_stream()` 会自动验证并重试 3 次，`dual_capture.py` 连续失败约 5 秒会自动重新初始化（看日志是否出现"自动重新初始化"） |
+| 热成像 0.0fps / 收不到帧 | ① 先确认设备是否出流：`python3 mi1602_probe.py`（3 秒应收到 >30 万字节）② 确认端口：`python3 -c "from mi1602_reader import discover_mi1602; print(discover_mi1602())"`（用 VID 自动发现，重启后枚举顺序会变，不要写死）③ 确认没有别的程序占用：`fuser -v /dev/ttyACM*` ④ 若 probe 也收不到，重新插拔热成像 USB 或换供电口 ⑤ 新版 `mi1602_reader.start_stream()` 会自动验证并重试 3 次 |
 | 可见光打不开 | ① `ls /dev/video*` ② 尝试 index 0/1 ③ 关掉占用摄像头的进程 |
 | AI 推理报 libascendcl.so 找不到 | `source /usr/local/Ascend/ascend-toolkit/set_env.sh` |
 | 云端连不上 | ① 确认云端已启动 ② 检查 IP 端口 ③ 防火墙放行 8000 端口 |
